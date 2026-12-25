@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Filament Bolometer — 0875</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="app">
+    <canvas id="gameCanvas" aria-label="Filament Bolometer Game Canvas"></canvas>
+
+    <!-- Subtle laboratory vignette -->
+    <div class="lab-vignette" aria-hidden="true"></div>
+
+    <!-- In-Game HUD -->
+    <div id="hud" class="hud hidden">
+      <div class="hud-top">
+        <div class="hud-panel hud-left">
+          <div class="hud-stat">
+            <span class="hud-label">CHAMBER</span>
+            <span id="hudLevel" class="hud-value accent">I</span>
+          </div>
+          <div class="hud-stat">
+            <span class="hud-label">SCORE</span>
+            <span id="hudScore" class="hud-value">00000</span>
+          </div>
+          <div class="hud-stat">
+            <span class="hud-label">COMBO</span>
+            <span id="hudCombo" class="hud-value combo">x1</span>
+          </div>
+          <div class="hud-stat">
+            <span class="hud-label">ACCURACY</span>
+            <span id="hudAccuracy" class="hud-value">100%</span>
+          </div>
+        </div>
+
+        <div class="hud-panel hud-center">
+          <div class="meter-group">
+            <div class="meter-header">
+              <span class="hud-label">HEAT MAPPING</span>
+              <span id="hudMapPct" class="hud-value-sm accent">0%</span>
+            </div>
+            <div class="meter-track">
+              <div id="hudMapBar" class="meter-fill map-fill" style="width: 0%"></div>
+            </div>
+          </div>
+          <div class="meter-group">
+            <div class="meter-header">
+              <span class="hud-label">ANODE HEAT</span>
+              <span id="hudHeatPct" class="hud-value-sm">0%</span>
+            </div>
+            <div class="meter-track">
+              <div id="hudHeatBar" class="meter-fill heat-fill" style="width: 0%"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="hud-panel hud-right">
+          <div id="hudEmpBox" class="hud-stat emp-box">
+            <span class="hud-label">EMP PULSE</span>
+            <span id="hudEmp" class="hud-value emp-safe">OFF</span>
+          </div>
+          <div class="hud-actions">
+            <button id="btnRestartHud" class="icon-btn" title="Restart Level (R)" aria-label="Restart Level">↺</button>
+            <button id="btnPause" class="icon-btn" title="Pause (Esc)" aria-label="Pause Game">❚❚</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tutorial Prompt Banner (Level 1) -->
+      <div id="tutorialBanner" class="tutorial-banner hidden">
+        <span class="tutorial-step" id="tutorialStep">STEP 1/4</span>
+        <span id="tutorialText">Aim the bolometer sensor at the glowing heat signature.</span>
+      </div>
+
+      <!-- Switch Availability Bar -->
+      <div class="hud-bottom">
+        <div id="switchRack" class="switch-rack"></div>
+        <div class="hud-hint">
+          <span><kbd>MOUSE</kbd> / <kbd>WASD</kbd> Aim</span>
+          <span><kbd>CLICK</kbd> / <kbd>SPACE</kbd> Scan</span>
+          <span><kbd>1-3</kbd> Switch</span>
+          <span><kbd>R</kbd> Restart</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Main Menu Overlay -->
+    <div id="menuOverlay" class="overlay">
+      <div class="menu-card">
+        <div class="menu-badge">LAB UNIT 0875 • VACUUM TUBE ARCHIVE</div>
+        <h1 class="game-title">FILAMENT<br /><span>BOLOMETER</span></h1>
+        <p class="menu-subtitle">Rhythmic Thermal Detection &amp; Anode Calibration</p>
+        <div class="menu-high-score">
+          HIGH SCORE: <strong id="menuBestScore">00000</strong>
+        </div>
+        <div class="menu-buttons">
+          <button id="btnPlay" class="btn btn-primary">Play Game</button>
+          <button id="btnLevelSelect" class="btn">Level Select</button>
+          <button id="btnHowTo" class="btn">How to Play</button>
+          <button id="btnSettings" class="btn">Settings</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Level Select Overlay -->
+    <div id="levelOverlay" class="overlay hidden">
+      <div class="panel-card wide">
+        <div class="panel-header">
+          <h2>Select Chamber</h2>
+          <button class="close-btn" data-close="levelOverlay" aria-label="Back">✕</button>
+        </div>
+        <div class="level-grid">
+          <div class="level-card" data-level="1">
+            <div class="level-tag">CHAMBER I • GUIDED</div>
+            <h3>Single-Lane Tube</h3>
+            <p>Introductory calibration with guided prompts, visible sensor indicators, and no EMP pulses.</p>
+            <div class="level-meta">
+              <span>Best: <strong id="bestLvl1">0</strong></span>
+              <span class="status-open">AVAILABLE</span>
+            </div>
+            <button id="btnStartLvl1" class="btn btn-primary btn-sm">Launch Chamber I</button>
+          </div>
+          <div class="level-card" id="cardLvl2" data-level="2">
+            <div class="level-tag">CHAMBER II • SPLIT-LANE</div>
+            <h3>Dual-Anode Array</h3>
+            <p>Alternating dual targets, active EMP switch lockdowns, faster overheating, and tighter beat windows.</p>
+            <div class="level-meta">
+              <span>Best: <strong id="bestLvl2">0</strong></span>
+              <span id="statusLvl2" class="status-locked">LOCKED</span>
+            </div>
+            <button id="btnStartLvl2" class="btn btn-primary btn-sm" disabled>Complete Chamber I</button>
+          </div>
+        </div>
+        <div class="panel-footer">
+          <button class="btn" data-close="levelOverlay">Back to Menu</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- How to Play Overlay -->
+    <div id="howToOverlay" class="overlay hidden">
+      <div class="panel-card wide">
+        <div class="panel-header">
+          <h2>How to Play</h2>
+          <button class="close-btn" data-close="howToOverlay" aria-label="Back">✕</button>
+        </div>
+        <div class="howto-grid">
+          <div class="howto-item">
+            <div class="howto-icon">◎</div>
+            <h4>1. Aim the Sensor</h4>
+            <p>Use <strong>Mouse</strong> or <strong>Arrow Keys / WASD</strong> to sweep your radiant bolometer beam across the vacuum tube lane.</p>
+          </div>
+          <div class="howto-item">
+            <div class="howto-icon">◈</div>
+            <h4>2. Reveal Heat Sources</h4>
+            <p>Hidden thermal signatures shimmer and materialize when your beam locks onto their position. Watch the detection ring intensify.</p>
+          </div>
+          <div class="howto-item">
+            <div class="howto-icon">♪</div>
+            <h4>3. Pulse on the Beat</h4>
+            <p>Press <strong>Left Click</strong> or <strong>Space</strong> as the rhythm ring contracts onto the target for <strong>PERFECT</strong>, <strong>GOOD</strong>, or <strong>MISS</strong> judgments.</p>
+          </div>
+          <div class="howto-item">
+            <div class="howto-icon">⚠</div>
+            <h4>4. Manage Heat &amp; EMP</h4>
+            <p>Holding on one glass anode or missing pulses raises heat. In Chamber II, periodic <strong>EMP pulses</strong> lock your last switch—switch with <strong>1–3</strong> or <strong>Q/E</strong>!</p>
+          </div>
+        </div>
+        <div class="panel-footer">
+          <button class="btn btn-primary" data-close="howToOverlay">Got It</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Settings Overlay -->
+    <div id="settingsOverlay" class="overlay hidden">
+      <div class="panel-card">
+        <div class="panel-header">
+          <h2>Settings</h2>
+          <button class="close-btn" data-close="settingsOverlay" aria-label="Back">✕</button>
+        </div>
+        <div class="settings-list">
+          <label class="setting-row">
+            <span>Master Volume</span>
+            <div class="range-wrap">
+              <input id="optVolume" type="range" min="0" max="100" value="70" />
+              <span id="optVolumeVal">70%</span>
+            </div>
+          </label>
+          <label class="setting-row">
+            <span>Mute Audio</span>
+            <input id="optMute" type="checkbox" class="toggle" />
+          </label>
+          <label class="setting-row">
+            <span>Visual Feedback (Flashes &amp; Glow)</span>
+            <input id="optVisualFx" type="checkbox" class="toggle" checked />
+          </label>
+          <label class="setting-row">
+            <span>Screen Shake on Overheat / EMP</span>
+            <input id="optShake" type="checkbox" class="toggle" checked />
+          </label>
+        </div>
+        <div class="panel-footer">
+          <button id="btnResetData" class="btn btn-danger btn-sm">Reset Scores</button>
+          <button class="btn btn-primary" data-close="settingsOverlay">Done</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Pause Overlay -->
+    <div id="pauseOverlay" class="overlay hidden">
+      <div class="panel-card">
+        <div class="panel-header">
+          <h2>Paused</h2>
+        </div>
+        <p class="panel-sub">Chamber calibration suspended.</p>
+        <div class="menu-buttons">
+          <button id="btnResume" class="btn btn-primary">Resume</button>
+          <button id="btnRestartPause" class="btn">Restart Level</button>
+          <button id="btnSettingsPause" class="btn">Settings</button>
+          <button id="btnMenuPause" class="btn">Main Menu</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Victory / Failure Overlay -->
+    <div id="resultOverlay" class="overlay hidden">
+      <div class="panel-card">
+        <div id="resultBadge" class="menu-badge">CHAMBER CALIBRATED</div>
+        <h2 id="resultTitle" class="result-title">Victory</h2>
+        <p id="resultSub" class="panel-sub">Thermal map complete.</p>
+        <div class="result-stats">
+          <div class="result-stat">
+            <span>SCORE</span>
+            <strong id="resScore">0</strong>
+          </div>
+          <div class="result-stat">
+            <span>ACCURACY</span>
+            <strong id="resAcc">0%</strong>
+          </div>
+          <div class="result-stat">
+            <span>MAPPED</span>
+            <strong id="resMap">0%</strong>
+          </div>
+          <div class="result-stat">
+            <span>MAX COMBO</span>
+            <strong id="resCombo">x1</strong>
+          </div>
+        </div>
+        <div id="unlockNotice" class="unlock-notice hidden">★ Chamber II Unlocked!</div>
+        <div class="menu-buttons">
+          <button id="btnNextLevel" class="btn btn-primary hidden">Next Level</button>
+          <button id="btnRetry" class="btn btn-primary">Retry</button>
+          <button id="btnMenuResult" class="btn">Main Menu</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="audio.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>
